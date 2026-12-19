@@ -1,10 +1,12 @@
 # Python cache
 __pycache__/
 *.py[cod]
+*.pyo
 
 # Virtual environments
 .venv/
 venv/
+env/
 
 # Environment variables and secrets
 .env
@@ -12,9 +14,28 @@ venv/
 
 # IDE settings
 .vscode/
+.idea/
 
 # macOS files
 .DS_Store
 
 # Python testing
 .pytest_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.bak
+
+# Dataset (avoid uploading large datasets)
+*.csv
+
+# Model artifacts
+# Keep phishshield_model.pkl tracked if required to run the app.

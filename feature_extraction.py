@@ -3,51 +3,94 @@ import ipaddress
 from urllib.parse import urlparse
 
 
-# 1. Extract URL Length
+# 1. Safely parse URL
+def parse_url(url):
+    if not isinstance(url, str) or not url.strip():
+        return None
+
+    try:
+        return urlparse(url.strip())
+
+    except ValueError:
+        return None
+
+
+# 2. Extract URL Length
 def extract_url_length(url):
+    if not isinstance(url, str):
+        return 0
+
     return len(url)
 
 
-# 2. Extract Hostname Length
+# 3. Extract Hostname Length
 def extract_hostname_length(url):
-    parsed_url = urlparse(url)
-    hostname = parsed_url.hostname or ""
+    parsed_url = parse_url(url)
 
-    return len(hostname)
+    if parsed_url is None:
+        return 0
 
+    try:
+        hostname = parsed_url.hostname or ""
+        return len(hostname)
 
-# 3. Extract Dot Count
-def extract_dot_count(url):
-    parsed_url = urlparse(url)
-    hostname = parsed_url.hostname or ""
-
-    return hostname.count(".")
-
-
-# 4. Extract Hyphen Count
-def extract_hyphen_count(url):
-    parsed_url = urlparse(url)
-    hostname = parsed_url.hostname or ""
-
-    return hostname.count("-")
-
-
-# 5. Extract HTTPS Indicator
-def extract_https_indicator(url):
-    parsed_url = urlparse(url)
-
-    if parsed_url.scheme == "https":
-        return 1
-    else:
+    except ValueError:
         return 0
 
 
-# 6. Extract IP Address Indicator
-def extract_ip_indicator(url):
-    parsed_url = urlparse(url)
-    hostname = parsed_url.hostname or ""
+# 4. Extract Dot Count
+def extract_dot_count(url):
+    parsed_url = parse_url(url)
+
+    if parsed_url is None:
+        return 0
 
     try:
+        hostname = parsed_url.hostname or ""
+        return hostname.count(".")
+
+    except ValueError:
+        return 0
+
+
+# 5. Extract Hyphen Count
+def extract_hyphen_count(url):
+    parsed_url = parse_url(url)
+
+    if parsed_url is None:
+        return 0
+
+    try:
+        hostname = parsed_url.hostname or ""
+        return hostname.count("-")
+
+    except ValueError:
+        return 0
+
+
+# 6. Extract HTTPS Indicator
+def extract_https_indicator(url):
+    parsed_url = parse_url(url)
+
+    if parsed_url is None:
+        return 0
+
+    return int(parsed_url.scheme.lower() == "https")
+
+
+# 7. Extract IP Address Indicator
+def extract_ip_indicator(url):
+    parsed_url = parse_url(url)
+
+    if parsed_url is None:
+        return 0
+
+    try:
+        hostname = parsed_url.hostname or ""
+
+        if not hostname:
+            return 0
+
         ipaddress.ip_address(hostname)
         return 1
 
@@ -55,7 +98,7 @@ def extract_ip_indicator(url):
         return 0
 
 
-# 7. Extract All Features
+# 8. Extract All Features
 def extract_all_features(url):
 
     features = {
@@ -70,13 +113,16 @@ def extract_all_features(url):
     return features
 
 
-# 8. Test Multiple URLs
+# 9. Test Multiple URLs
 if __name__ == "__main__":
 
     test_urls = [
         "https://google.com",
         "http://192.168.1.1",
-        "https://secure-login-example.com"
+        "https://secure-login-example.com",
+        "https://example.com",
+        "https://[invalid-ipv6",
+        ""
     ]
 
     for url in test_urls:

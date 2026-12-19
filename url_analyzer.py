@@ -7,59 +7,67 @@ from urllib.parse import urlparse
 # STEP 1: URL VALIDATION
 
 def validate_url(url):
+    """Validate the basic structure of an HTTP/HTTPS URL."""
 
-    # Check empty input
-    if not url or not url.strip():
+    # Check input type and empty input
+    if not isinstance(url, str) or not url.strip():
         return False
 
-    # Reject whitespace inside URL
+    url = url.strip()
+
+    # Reject whitespace
     if any(char.isspace() for char in url):
         return False
 
     try:
-        result = urlparse(url)
+        parsed = urlparse(url)
 
         # Allow only HTTP and HTTPS
-        if result.scheme not in ("http", "https"):
+        if parsed.scheme.lower() not in ("http", "https"):
             return False
 
-                # Check hostname
-        if not result.hostname:
+        # Hostname must exist
+        hostname = parsed.hostname
+
+        if not hostname:
             return False
 
-        hostname = result.hostname
+        # Reject username and password in URL
+        if parsed.username is not None or parsed.password is not None:
+            return False
+
+        # Validate port
+        port = parsed.port
+
+        if port is not None and not (1 <= port <= 65535):
+            return False
 
         # Check whether hostname is an IP address
         try:
             ipaddress.ip_address(hostname)
-            is_ip = True
+            return True
 
         except ValueError:
-            is_ip = False
+            pass
 
-        # Validate domain hostname format
-        if not is_ip:
+        # Validate domain hostname
+        hostname = hostname.rstrip(".")
 
-            labels = hostname.rstrip(".").split(".")
+        if not hostname or len(hostname) > 253:
+            return False
 
-            if len(hostname) > 253:
+        labels = hostname.split(".")
+
+        for label in labels:
+
+            if not label or len(label) > 63:
                 return False
 
-            for label in labels:
-
-                if not label or len(label) > 63:
-                    return False
-
-                if not re.fullmatch(
-                    r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?",
-                    label
-                ):
-                    return False
-        # Check whether port is valid
-        port = result.port
-
-        if port is not None and not (1 <= port <= 65535):
-            return False
+            if not re.fullmatch(
+                r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?",
+                label
+            ):
+                return False
 
         return True
 
@@ -70,14 +78,14 @@ def validate_url(url):
 # STEP 2: URL FEATURE EXTRACTION
 
 def analyze_url(url):
+    """Extract URL-based indicators after validation."""
 
-    # Validate URL before analysis
     if not validate_url(url):
         return None
 
-    result = urlparse(url)
-
-    hostname = result.hostname or ""
+    url = url.strip()
+    parsed = urlparse(url)
+    hostname = parsed.hostname or ""
 
     # IP address detection
     try:
@@ -93,7 +101,7 @@ def analyze_url(url):
         "hostname_length": len(hostname),
         "dot_count": hostname.count("."),
         "hyphen_count": hostname.count("-"),
-        "https": 1 if result.scheme == "https" else 0,
+        "https": 1 if parsed.scheme.lower() == "https" else 0,
         "has_ip": has_ip
     }
 
@@ -102,41 +110,38 @@ def analyze_url(url):
 
 # STEP 3: VALIDATION TESTING
 
-test_urls = [
-    "https://google.com",
-    "http://example.com/login",
-    "",
-    "google.com",
-    "ftp://example.com",
-    "https://example.com:99999",
-    "https://example.com/login page",
-    "http://192.168.1.1"
-]
+if __name__ == "__main__":
 
-print("\n--- URL VALIDATION TESTS ---")
+    test_urls = [
+        "https://google.com",
+        "http://example.com/login",
+        "http://192.168.1.1",
+        "https://example.com:443",
+        "https://sub.example.co.in",
+        "https://-example.com",
+        "https://example-.com",
+        "https://example.com:99999",
+        "https://example.com/login page",
+        "ftp://example.com",
+        "google.com",
+        "",
+        None
+    ]
 
-for url in test_urls:
-    print(url, "->", validate_url(url))
+    print("\n--- URL VALIDATION TESTS ---")
 
+    for url in test_urls:
+        print(repr(url), "->", validate_url(url))
 
-# STEP 4: URL ANALYSIS TESTING
+    print("\n--- URL ANALYSIS TESTS ---")
 
-analysis_urls = [
-    "https://google.com",
-    "google.com",
-    "http://192.168.1.1"
-]
+    analysis_urls = [
+        "https://google.com",
+        "http://192.168.1.1",
+        "https://secure-login-example.com",
+        "google.com"
+    ]
 
-print("\n--- URL ANALYSIS TESTS ---")
-
-for url in analysis_urls:
-    print("\nURL:", url)
-    print("Features:", analyze_url(url))
-
-print("\n--- HOSTNAME VALIDATION TESTS ---")
-
-print(validate_url("https://example.com"))
-print(validate_url("https://-example.com"))
-print(validate_url("https://example-.com"))
-print(validate_url("https://sub.example.co.in"))
-print(validate_url("http://192.168.1.1"))
+    for url in analysis_urls:
+        print("\nURL:", url)
+        print("Features:", analyze_url(url))
